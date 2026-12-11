@@ -1,5 +1,5 @@
 // Button feedback: a tiny burst of pixels from the click point, in the button's colour.
-// Also closes the mobile menu when tapping outside it or pressing Escape.
+// (The mobile menu's open/close behaviour lives in menu.ts.)
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const SEL =
   ".links-row a, .btn, .theme-btn, #info-btn, .pager a, #rail a, .menu-mobile summary, .menu-mobile nav a, .menu-theme";
@@ -46,19 +46,6 @@ if (!reduce) {
     },
     { passive: true },
   );
-}
-
-const menu = document.querySelector<HTMLDetailsElement>(".menu-mobile");
-if (menu) {
-  document.addEventListener("click", (e) => {
-    if (menu.open && !menu.contains(e.target as Node)) menu.open = false;
-  });
-  addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && menu.open) {
-      menu.open = false;
-      menu.querySelector("summary")?.focus();
-    }
-  });
 }
 
 export {};

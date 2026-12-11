@@ -174,9 +174,7 @@ html.scene-on .scene-poster {
   color: var(--text);
   background: color-mix(in srgb, var(--bg) 82%, transparent);
   border: 1px solid color-mix(in srgb, var(--text) 18%, transparent);
-  backdrop-filter: blur(6px);
   opacity: 0;
-  will-change: transform, opacity;
 }
 .scene-label[data-tone="a"] {
   color: var(--a);
@@ -210,8 +208,7 @@ html.scene-on #info {
   height: 44px;
   border-radius: 50%;
   border: 1px solid color-mix(in srgb, var(--text) 22%, transparent);
-  background: color-mix(in srgb, var(--bg-2) 90%, transparent);
-  backdrop-filter: blur(6px);
+  background: color-mix(in srgb, var(--bg-2) 94%, transparent);
   color: var(--muted);
   font-family: var(--font-mono);
   font-size: 1.05rem;
@@ -302,7 +299,7 @@ html.scene-on #hud {
   top: 0;
   left: 0;
   right: 0;
-  z-index: 40;
+  z-index: 50; /* above the scene's info button (45), so the mobile menu panel isn't covered by it */
   height: var(--header-h);
   display: flex;
   align-items: center;
@@ -428,14 +425,16 @@ main {
   .chapter[data-chapter="7"] {
     padding-bottom: 24svh;
   }
-  /* as the text takes over, the animation behind it fades AND blurs; it only returns once the scene is ready */
+  /* as the text takes over, the animation behind it fades out; it only returns once the scene is ready.
+     No CSS blur: filtering a live WebGL canvas costs an offscreen copy + blur every frame (and a lot of GPU
+     memory on iOS Safari, enough to get the tab killed). */
   #stage {
+    bottom: auto;
+    height: 100vh;
+    height: 100lvh; /* stable while the toolbar shows/hides: the WebGL buffer is never reallocated by scrolling */
     opacity: calc(var(--anim, 1) * var(--ready, 1));
-    filter: blur(calc((1 - var(--anim, 1)) * 7px));
     /* smooths snaps and quick flicks so the animation eases in instead of popping */
-    transition:
-      opacity 0.45s ease-out,
-      filter 0.45s ease-out;
+    transition: opacity 0.45s ease-out;
   }
   #info {
     opacity: calc(var(--anim, 1) * var(--ready, 1));
@@ -1262,9 +1261,12 @@ html.scene-hover {
 /* background shader (ASCII orbs): see src/scene/bg.ts */
 #bg {
   position: fixed;
-  inset: 0;
+  top: 0;
+  left: 0;
   width: 100%;
-  height: 100%;
+  height: 100vh;
+  /* large viewport: constant while the mobile toolbar shows/hides, so the canvas is never reallocated */
+  height: 100lvh;
   z-index: 0;
   pointer-events: none;
   opacity: 0;
@@ -1609,6 +1611,13 @@ html.hero-name .brand {
   backdrop-filter: blur(6px);
   border-bottom: 1px dashed color-mix(in srgb, var(--line-strong) 60%, transparent);
 }
+@media (max-width: 1024px) {
+  /* fully opaque on phones, so the blur did nothing but re-filter the animation behind it every frame */
+  .site-header {
+    background: var(--bg);
+    backdrop-filter: none;
+  }
+}
 
 /* theme toggle inside the mobile menu */
 .menu-theme {
@@ -1812,8 +1821,8 @@ html.hero-name .brand {
     height: 2px;
     background: currentColor;
     transition:
-      transform 0.18s steps(3, end),
-      opacity 0.12s;
+      transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1),
+      opacity 0.18s ease;
   }
   .mm-burger i:nth-child(1) {
     top: 0;
@@ -1824,13 +1833,13 @@ html.hero-name .brand {
   .mm-burger i:nth-child(3) {
     top: 10px;
   }
-  .menu-mobile[open] .mm-burger i:nth-child(1) {
+  .menu-mobile[open]:not(.closing) .mm-burger i:nth-child(1) {
     transform: translateY(5px) rotate(45deg);
   }
-  .menu-mobile[open] .mm-burger i:nth-child(2) {
+  .menu-mobile[open]:not(.closing) .mm-burger i:nth-child(2) {
     opacity: 0;
   }
-  .menu-mobile[open] .mm-burger i:nth-child(3) {
+  .menu-mobile[open]:not(.closing) .mm-burger i:nth-child(3) {
     transform: translateY(-5px) rotate(-45deg);
   }
   .menu-mobile summary:active {
@@ -1863,19 +1872,28 @@ html.hero-name .brand {
     transform: scale(0.98);
   }
 }
+/* Smooth, compositor-only (transform + opacity) open and close. Closing is animated too: fx.ts adds .closing,
+   waits for mm-out to finish, then actually closes the <details>. */
 @media (max-width: 1024px) and (prefers-reduced-motion: no-preference) {
   .menu-mobile[open] nav {
     transform-origin: top right;
-    animation: mm-pop 0.2s steps(4, end) both;
+    animation: mm-in 0.32s cubic-bezier(0.16, 1, 0.3, 1) both;
   }
   .menu-mobile[open] nav > * {
-    animation: mm-item 0.22s steps(4, end) both;
-    animation-delay: calc(60ms + var(--i, 0) * 30ms);
+    animation: mm-item 0.36s cubic-bezier(0.16, 1, 0.3, 1) both;
+    animation-delay: calc(40ms + var(--i, 0) * 22ms);
+  }
+  .menu-mobile.closing[open] nav {
+    animation: mm-out 0.18s cubic-bezier(0.4, 0, 1, 1) both;
+    pointer-events: none;
+  }
+  .menu-mobile.closing[open] nav > * {
+    animation: none;
   }
 }
-@keyframes mm-pop {
+@keyframes mm-in {
   from {
-    transform: scale(0.6, 0.2);
+    transform: translate3d(0, -6px, 0) scale(0.92);
     opacity: 0;
   }
   to {
@@ -1883,9 +1901,19 @@ html.hero-name .brand {
     opacity: 1;
   }
 }
+@keyframes mm-out {
+  from {
+    transform: none;
+    opacity: 1;
+  }
+  to {
+    transform: translate3d(0, -6px, 0) scale(0.95);
+    opacity: 0;
+  }
+}
 @keyframes mm-item {
   from {
-    transform: translateX(14px);
+    transform: translate3d(10px, 0, 0);
     opacity: 0;
   }
   to {

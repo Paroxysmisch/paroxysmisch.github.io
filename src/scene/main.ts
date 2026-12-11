@@ -84,13 +84,28 @@ export function start(canvas: HTMLCanvasElement): StartResult {
   let W = stage.clientWidth;
   let H = stage.clientHeight;
   let phone = innerWidth <= 1024;
+  // the phone layout is sized in svh (stable while the mobile browser's toolbar shows/hides); a probe reads it in px
+  const svhProbe = document.createElement("div");
+  svhProbe.style.cssText =
+    "position:fixed;top:0;left:0;width:0;height:100vh;height:100svh;visibility:hidden;pointer-events:none";
+  document.body.appendChild(svhProbe);
+  let sizedW = 0;
+  let sizedH = 0;
+  let sizedDpr = 0;
   function resize() {
     W = Math.max(1, stage.clientWidth);
     H = Math.max(1, stage.clientHeight);
     phone = innerWidth <= 1024;
-    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, quality.dprCap));
-    renderer.setSize(W, H, false);
-    rig.layout(W, H, phone);
+    const dpr = Math.min(devicePixelRatio || 1, quality.dprCap);
+    // reallocating the drawing buffer is expensive (and on iOS Safari leaks GPU memory): only do it on a real change
+    if (W !== sizedW || H !== sizedH || dpr !== sizedDpr) {
+      sizedW = W;
+      sizedH = H;
+      sizedDpr = dpr;
+      renderer.setPixelRatio(dpr);
+      renderer.setSize(W, H, false);
+    }
+    rig.layout(W, H, phone, phone ? svhProbe.offsetHeight || H : H);
     requestRender();
   }
 
@@ -148,8 +163,15 @@ export function start(canvas: HTMLCanvasElement): StartResult {
     const busy = !!travel || holding;
     ready += ((busy ? 0 : 1) - ready) * (busy ? 0.3 : 0.035); // fade out fast, return slowly
     if (Math.abs(ready - (busy ? 0 : 1)) < 0.004) ready = busy ? 0 : 1;
-    document.documentElement.style.setProperty("--ready", ready.toFixed(3));
+    // only #stage and #info read --ready: writing it on <html> every frame restyled the whole page
+    const r = ready.toFixed(2);
+    if (r !== lastReady) {
+      lastReady = r;
+      stage.style.setProperty("--ready", r);
+      infoEl.style.setProperty("--ready", r);
+    }
   }
+  let lastReady = "";
 
   function apply() {
     updateReady();
@@ -275,13 +297,22 @@ export function start(canvas: HTMLCanvasElement): StartResult {
     if (t !== S.tau) setTau(t);
   }
 
+  let lastRender = 0;
   function frame(now: number) {
     running = false;
     if (!visible || document.hidden) {
       wasPlaying.v = false;
       return;
     }
-    lastDt = Math.min(0.05, (now - lastT) / 1000);
+    // phone: while the text owns the screen the animation is a faint backdrop, so ~20 fps is plenty
+    // (saves GPU time and battery and leaves the main thread free for scrolling and the menu)
+    const faint = phone && ((window as unknown as { __anim?: number }).__anim ?? 1) * ready < 0.25;
+    if (faint && !travel && !holding && wasPlaying.v && now - lastRender < 48) {
+      schedule();
+      return;
+    }
+    lastRender = now;
+    lastDt = Math.min(faint ? 0.1 : 0.05, (now - lastT) / 1000);
     lastT = now;
     if (!wasPlaying.v) {
       wasPlaying.v = true;

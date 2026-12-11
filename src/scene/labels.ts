@@ -281,6 +281,15 @@ export function createLabels(
     return el;
   });
   const widths = els.map(() => 0);
+  // hidden labels get visibility:hidden so the compositor can drop their layers (34 always-live layers over a
+  // WebGL canvas cost a lot of GPU memory on iOS); styles are only written when they change
+  const shown = els.map(() => true);
+  const opac = els.map(() => "");
+  const setShown = (i: number, el: HTMLElement, on: boolean) => {
+    if (shown[i] === on) return;
+    shown[i] = on;
+    el.style.visibility = on ? "" : "hidden";
+  };
   const measure = () => {
     els.forEach((e, i) => {
       widths[i] = e.offsetWidth;
@@ -302,7 +311,7 @@ export function createLabels(
       let a = Math.min(1, Math.max(0, Math.min((tau - d.from) / FADE, (d.to - tau) / FADE)));
       if (phone && d.low) a = 0;
       if (a <= 0) {
-        if (el.style.opacity !== "0") el.style.opacity = "0";
+        setShown(i, el, false);
         continue;
       }
       p0.copy(d.at());
@@ -314,7 +323,13 @@ export function createLabels(
       const hi = d.align === "r" ? 0 : d.align === "l" ? lw : lw / 2;
       x = Math.min(w - hi - 6, Math.max(lo + 6, x));
       const vis = v.z < 1 && y > 8 && y < h - 8;
-      el.style.opacity = vis ? String(a) : "0";
+      setShown(i, el, vis);
+      if (!vis) continue;
+      const o = a.toFixed(3);
+      if (opac[i] !== o) {
+        opac[i] = o;
+        el.style.opacity = o;
+      }
       const tx = d.align === "r" ? "-100%" : d.align === "l" ? "0" : "-50%";
       // lie flat on the diagram: map the label's x/y onto the projected world x/y axes at its anchor
       // (direction + foreshortening kept, overall size not scaled so text stays a constant 14 px)

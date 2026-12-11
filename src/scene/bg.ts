@@ -162,20 +162,31 @@ export function startBackground(canvas: HTMLCanvasElement, opts: { animate: bool
   gl.enable(gl.BLEND);
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
 
-  const dpr = Math.min(devicePixelRatio || 1, 1.5);
+  // the field is faint and soft, so phones render it at 1x (half the pixels of 1.5x, much less GPU memory)
+  const touch = matchMedia("(hover: none), (max-width: 1024px)").matches;
+  const dpr = Math.min(devicePixelRatio || 1, touch ? 1 : 1.5);
   let W = 1;
   let H = 1;
+  // sized from the element (100lvh in CSS), so the mobile toolbar showing/hiding doesn't change it; the drawing
+  // buffer is only reallocated on a real size change (repeated reallocation leaks GPU memory on iOS Safari)
   const size = () => {
-    W = Math.max(1, Math.round(innerWidth * dpr));
-    H = Math.max(1, Math.round(innerHeight * dpr));
+    const w = Math.max(1, Math.round((canvas.clientWidth || innerWidth) * dpr));
+    const h = Math.max(1, Math.round((canvas.clientHeight || innerHeight) * dpr));
+    if (w === W && h === H) return false;
+    W = w;
+    H = h;
     canvas.width = W;
     canvas.height = H;
     gl.viewport(0, 0, W, H);
+    return true;
   };
   size();
+  let rt = 0;
   addEventListener("resize", () => {
-    size();
-    draw(last);
+    clearTimeout(rt);
+    rt = window.setTimeout(() => {
+      if (size()) draw(last);
+    }, 150);
   });
 
   let mx = -1e4;
@@ -188,7 +199,7 @@ export function startBackground(canvas: HTMLCanvasElement, opts: { animate: bool
     "pointermove",
     (e) => {
       mx = e.clientX * dpr;
-      my = (innerHeight - e.clientY) * dpr;
+      my = H - e.clientY * dpr;
       if (sx < -1e3) {
         sx = mx;
         sy = my;
@@ -202,6 +213,7 @@ export function startBackground(canvas: HTMLCanvasElement, opts: { animate: bool
   });
 
   let last = 0;
+  const pp = new Float32Array(80);
   function draw(now: number) {
     last = now;
     gl.clearColor(0, 0, 0, 0);
@@ -212,7 +224,6 @@ export function startBackground(canvas: HTMLCanvasElement, opts: { animate: bool
     gl.uniform1f(uAmt, amt);
     gl.uniform1f(uCell, Math.round(16 * dpr));
     // scene footprint (CSS px, y down) -> device px, y up
-    const pp = new Float32Array(80);
     for (let i = 0; i < 40; i++) {
       pp[i * 2] = (bgMask.pts[i * 2] as number) * dpr;
       pp[i * 2 + 1] = H - (bgMask.pts[i * 2 + 1] as number) * dpr;

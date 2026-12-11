@@ -3,6 +3,20 @@ import { isPhone, phoneState } from "./phoneLayout";
 
 const secs = [...document.querySelectorAll<HTMLElement>("section[data-chapter]")];
 const root = document.documentElement;
+// --anim is only read by #stage and #info: writing it on <html> would restyle the whole document every scroll frame
+const targets = () =>
+  [document.getElementById("stage"), document.getElementById("info")].filter(
+    Boolean,
+  ) as HTMLElement[];
+let lastAnim = "";
+const setAnim = (v: string | null) => {
+  if (v === lastAnim) return;
+  lastAnim = v ?? "";
+  for (const el of targets()) {
+    if (v === null) el.style.removeProperty("--anim");
+    else el.style.setProperty("--anim", v);
+  }
+};
 let raf = 0;
 
 export const sectionTops = () =>
@@ -10,15 +24,16 @@ export const sectionTops = () =>
 
 function update() {
   if (!isPhone()) {
-    root.style.removeProperty("--anim");
+    setAnim(null);
     (window as unknown as { __anim?: number }).__anim = 1;
     delete root.dataset.phoneChapter;
     return;
   }
   const st = phoneState(sectionTops(), scrollY);
-  root.style.setProperty("--anim", st.anim.toFixed(3));
+  setAnim(st.anim.toFixed(3));
   (window as unknown as { __anim?: number }).__anim = st.anim;
-  root.dataset.phoneChapter = String(st.chapter);
+  const ch = String(st.chapter);
+  if (root.dataset.phoneChapter !== ch) root.dataset.phoneChapter = ch;
 }
 const onScroll = () => {
   cancelAnimationFrame(raf);

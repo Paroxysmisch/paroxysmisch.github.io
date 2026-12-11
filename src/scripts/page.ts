@@ -4,3 +4,4 @@ import "./reveal";
 import "./snap";
 import "./rail";
 import "./fx";
+import "./menu";

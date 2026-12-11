@@ -42,7 +42,6 @@ function update() {
   let p = i + (i < n - 1 ? Math.min(1, Math.max(0, (scrollY - (tops[i] as number)) / span)) : 0);
   if (atEnd) p = n - 1;
   const f = Math.min(1, Math.max(0, p / (n - 1)));
-  document.documentElement.style.setProperty("--fill", f.toFixed(4));
   dots.forEach((d, k) => {
     d.classList.toggle("on", k === active);
     d.classList.toggle("done", k < active);

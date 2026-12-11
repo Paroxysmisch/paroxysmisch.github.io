@@ -1,3 +1,4 @@
+import { closeMenu } from "./menu";
 import { gap, isPhone, takeover } from "./phoneLayout";
 
 // Section snapping. Fast flicks fly to the nearest section top; slow scrolling stays free but is magnetic
@@ -66,7 +67,7 @@ document.addEventListener("click", (e) => {
   const i = secs.findIndex((el) => el.id === id);
   if (i < 0) return;
   e.preventDefault();
-  a.closest("details")?.removeAttribute("open");
+  closeMenu(a.closest<HTMLDetailsElement>("details.menu-mobile"));
   cancel();
   const max = document.documentElement.scrollHeight - innerHeight;
   const to = Math.min(tops()[i] as number, max);
