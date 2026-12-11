@@ -155,13 +155,16 @@ export function start(canvas: HTMLCanvasElement): StartResult {
   const animFactor = () => {
     const a = (window as unknown as { __anim?: number }).__anim ?? 1;
     const target = phone ? 0.6 + 0.4 * a * ready : 1;
-    bgK += (target - bgK) * 0.04;
+    bgK += (target - bgK) * ease(lastDt, 0.4); // time-based, so it isn't slowed when frames are throttled
     return bgK;
   };
+  /** fraction of the way to a target to move this frame, for an exponential approach with time constant tau (s) */
+  const ease = (dt: number, tau: number) => 1 - Math.exp(-dt / tau);
   function updateReady() {
     if (!phone) return;
     const busy = !!travel || holding;
-    ready += ((busy ? 0 : 1) - ready) * (busy ? 0.3 : 0.035); // fade out fast, return slowly
+    // fade out fast, come back quickly (time-based: ~0.35 s to fully back, independent of the frame rate)
+    ready += ((busy ? 0 : 1) - ready) * ease(lastDt, busy ? 0.05 : 0.1);
     if (Math.abs(ready - (busy ? 0 : 1)) < 0.004) ready = busy ? 0 : 1;
     // only #stage and #info read --ready: writing it on <html> every frame restyled the whole page
     const r = ready.toFixed(2);
@@ -258,6 +261,10 @@ export function start(canvas: HTMLCanvasElement): StartResult {
     }
     if (k === target && (travel || current === k)) return;
     target = k;
+    if (phone && !fixedMode) {
+      phoneCut(k);
+      return;
+    }
     const dw = DWELL[k] as (typeof DWELL)[number];
     if (Math.abs(dw.arrive - S.tau) > 1.55 && !fixedMode) {
       holding = true;
@@ -276,6 +283,32 @@ export function start(canvas: HTMLCanvasElement): StartResult {
       return;
     }
     startTravel(k);
+  }
+  /**
+   * Phone: the stage is hidden while the scene changes chapter, so a camera pan would never be seen and only made the
+   * animation slow to come back. Instead: if the text already covers the animation, cut straight to the new chapter;
+   * otherwise fade the stage out quickly (via `holding` → ready), cut, and let it fade straight back in.
+   */
+  function phoneCut(k: number) {
+    travel?.kill();
+    travel = null;
+    labelsHost.classList.remove("moving");
+    const arrive = (kk: number) => {
+      setTau((DWELL[kk] as (typeof DWELL)[number]).arrive);
+      current = kk;
+      dir = 1;
+    };
+    if (((window as unknown as { __anim?: number }).__anim ?? 1) < 0.4) {
+      arrive(k);
+      return;
+    }
+    holding = true;
+    pending = k;
+    window.setTimeout(() => {
+      arrive(pending);
+      target = pending;
+      holding = false;
+    }, 160);
   }
   function advance(dt: number) {
     if (travel || holding) return;
@@ -306,11 +339,15 @@ export function start(canvas: HTMLCanvasElement): StartResult {
     }
     // phone: while the text owns the screen the animation is a faint backdrop, so ~20 fps is plenty
     // (saves GPU time and battery and leaves the main thread free for scrolling and the menu)
-    const faint = phone && ((window as unknown as { __anim?: number }).__anim ?? 1) * ready < 0.25;
+    // (only the scroll-driven fade counts here, so the scene's own return after a chapter change stays at full rate)
+    const faint = phone && ((window as unknown as { __anim?: number }).__anim ?? 1) < 0.25;
     if (faint && !travel && !holding && wasPlaying.v && now - lastRender < 48) {
       schedule();
       return;
     }
+    // the throttled frames are deliberate: keep them away from the frame-time watchdog, otherwise it reads them
+    // as a slow device and permanently lowers the resolution (that made the animation blurry on phones)
+    if (faint) dog.reset();
     lastRender = now;
     lastDt = Math.min(faint ? 0.1 : 0.05, (now - lastT) / 1000);
     lastT = now;
@@ -325,7 +362,7 @@ export function start(canvas: HTMLCanvasElement): StartResult {
     }
     apply();
     renderer.render(scene, camera);
-    dog.tick(now);
+    if (!faint) dog.tick(now);
     if (first) {
       first = false;
       document.documentElement.classList.add("scene-on");

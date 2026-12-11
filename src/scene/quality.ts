@@ -53,6 +53,13 @@ export class Watchdog {
     private budgetMs: number,
     private onDegrade: () => void,
   ) {}
+  /** Forget the current measurement window (e.g. while frames are throttled on purpose). */
+  reset() {
+    this.samples = [];
+    this.sum = 0;
+    this.over = 0;
+    this.last = 0;
+  }
   /** Call once per rendered frame. Gaps (idle periods) are ignored. */
   tick(now: number) {
     const dt = now - this.last;

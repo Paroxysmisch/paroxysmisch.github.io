@@ -16,6 +16,10 @@ const setAnim = (v: string | null) => {
     if (v === null) el.style.removeProperty("--anim");
     else el.style.setProperty("--anim", v);
   }
+  // the blur filter only exists while the text is (partly) covering the animation: a filter on the live WebGL
+  // stage costs an offscreen copy + blur every frame, so it must never sit on the fully visible, 60 fps animation
+  // (at the switch-over point the blur radius is ~0.1 px, so turning it on/off is invisible)
+  document.getElementById("stage")?.classList.toggle("blurred", v !== null && Number(v) < 0.985);
 };
 let raf = 0;
 

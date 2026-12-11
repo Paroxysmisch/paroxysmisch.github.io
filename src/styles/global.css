@@ -425,16 +425,22 @@ main {
   .chapter[data-chapter="7"] {
     padding-bottom: 24svh;
   }
-  /* as the text takes over, the animation behind it fades out; it only returns once the scene is ready.
-     No CSS blur: filtering a live WebGL canvas costs an offscreen copy + blur every frame (and a lot of GPU
-     memory on iOS Safari, enough to get the tab killed). */
+  /* as the text takes over, the animation behind it fades AND blurs; it only returns once the scene is ready.
+     The blur is only applied (.blurred, set by phone.ts) while the text covers the animation: a CSS filter on a
+     live WebGL canvas costs an offscreen copy + blur every frame (a lot of GPU memory on iOS Safari), so it is never
+     on the fully visible 60 fps animation; while blurred the scene also renders at ~20 fps (main.ts). */
   #stage {
     bottom: auto;
     height: 100vh;
     height: 100lvh; /* stable while the toolbar shows/hides: the WebGL buffer is never reallocated by scrolling */
     opacity: calc(var(--anim, 1) * var(--ready, 1));
     /* smooths snaps and quick flicks so the animation eases in instead of popping */
-    transition: opacity 0.45s ease-out;
+    transition:
+      opacity 0.3s ease-out,
+      filter 0.3s ease-out;
+  }
+  #stage.blurred {
+    filter: blur(calc((1 - var(--anim, 1)) * 7px));
   }
   #info {
     opacity: calc(var(--anim, 1) * var(--ready, 1));

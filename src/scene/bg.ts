@@ -162,9 +162,7 @@ export function startBackground(canvas: HTMLCanvasElement, opts: { animate: bool
   gl.enable(gl.BLEND);
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
 
-  // the field is faint and soft, so phones render it at 1x (half the pixels of 1.5x, much less GPU memory)
-  const touch = matchMedia("(hover: none), (max-width: 1024px)").matches;
-  const dpr = Math.min(devicePixelRatio || 1, touch ? 1 : 1.5);
+  const dpr = Math.min(devicePixelRatio || 1, 1.5);
   let W = 1;
   let H = 1;
   // sized from the element (100lvh in CSS), so the mobile toolbar showing/hiding doesn't change it; the drawing
