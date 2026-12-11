@@ -80,7 +80,7 @@ Lighthouse (mobile, local): Performance 96 · Accessibility 100 · Best Practice
 
 **GitHub Pages (set up):** `.github/workflows/deploy.yml` builds and publishes the site on every push to `main` (or manually: Actions → deploy → Run workflow). The repo is `Paroxysmisch/paroxysmisch.github.io`, so the site is served at the root: **https://paroxysmisch.github.io/** (other project repos, e.g. `/glueball-talk`, keep their sub-paths). The URL and base path come from `actions/configure-pages`, so the workflow also keeps working for a project repo (served under `/<repo>/`) or a custom domain. One-time setup: repo **Settings → Pages → Build and deployment → Source: GitHub Actions**.
 
-Always build internal URLs from `import.meta.env.BASE_URL` (never root-absolute `/…`) so the site also works under a sub-path; CI checks this with `SITE_BASE=/my-website bun run build`.
+Nothing is hard-wired to the root: `astro.config.ts` reads `SITE_URL` (default `https://paroxysmisch.github.io`) and `SITE_BASE` (default `/`), and the workflow fills both from GitHub. To deploy under a sub-path elsewhere, set them, e.g. `SITE_URL=https://paroxysmisch.github.io SITE_BASE=/my-website bun run build`. Always build internal URLs from `import.meta.env.BASE_URL` (never root-absolute `/…`) so sub-path deploys keep working; CI checks this with a `SITE_BASE=/my-website` build.
 
 Elsewhere: `bun run build`, publish `dist/` to any static host, with `SITE_URL` (and `SITE_BASE` if under a sub-path) set. Brotli + immutable caching for `/_astro/*`.
 
