@@ -5,7 +5,7 @@ const base = (process.env.SITE_BASE ?? "/").replace(/\/+$/, "") || "/";
 
 export default defineConfig({
   output: "static",
-  site: process.env.SITE_URL ?? "https://example.com",
+  site: process.env.SITE_URL ?? "https://paroxysmisch.github.io",
   base,
   build: { inlineStylesheets: "auto" },
   fonts: [
