@@ -168,9 +168,9 @@ const emails = [profile.email, profile.emailAlt].filter(Boolean) as string[];
               <h3 class="rv">{p.title}</h3>
               {p.summary && <p class="rv">{p.summary}</p>}
               <div class="links-row rv">
-                {p.pdf && <a href={p.pdf}><span class="arrow">paper</span></a>}
-                {p.talk && <a href={p.talk}><span class="arrow">talk</span></a>}
-                {p.code && <a href={p.code}><span class="arrow">code</span></a>}
+                {p.pdf && <a href={p.pdf} class="icon-link"><PixelIcon name="paper" /><span>paper</span></a>}
+                {p.talk && <a href={p.talk} class="icon-link"><PixelIcon name="talk" /><span>talk</span></a>}
+                {p.code && <a href={p.code} class="icon-link"><PixelIcon name="code" /><span>code</span></a>}
               </div>
             </article>
           ))}
@@ -187,9 +187,9 @@ const emails = [profile.email, profile.emailAlt].filter(Boolean) as string[];
               <h3 class="rv">{p.data.title}</h3>
               <p class="rv">{p.data.summary}</p>
               <div class="links-row rv">
-                {p.data.links.paper && <a href={p.data.links.paper}><span class="arrow">report</span></a>}
-                {p.data.links.code && <a href={p.data.links.code}><span class="arrow">code</span></a>}
-                {p.data.links.demo && <a href={p.data.links.demo}><span class="arrow">demo</span></a>}
+                {p.data.links.paper && <a href={p.data.links.paper} class="icon-link"><PixelIcon name="report" /><span>report</span></a>}
+                {p.data.links.code && <a href={p.data.links.code} class="icon-link"><PixelIcon name="code" /><span>code</span></a>}
+                {p.data.links.demo && <a href={p.data.links.demo} class="icon-link"><PixelIcon name="demo" /><span>demo</span></a>}
               </div>
             </article>
           ))}

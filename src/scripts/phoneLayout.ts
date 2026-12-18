@@ -14,7 +14,12 @@ export const animH = () => {
 };
 /** viewport y where the settled section title sits (just below the animation) */
 export const animBottom = () => headerH + animH();
-/** scroll distance over which text takes over the screen from the settled position */
+/** top of the framed animation (mirrors PHONE_TOP in scene/camera.ts) */
+export const animTop = 54 + 62;
+/** scroll distance after a section title in which the animation stays fully sharp and visible (the text is only
+ * starting to slide over its lower part), so reading the start of a section never shows a blurry animation */
+export const hold = () => 0.4 * Math.max(0, animBottom() - animTop);
+/** scroll distance (after the hold) over which text takes over the screen */
 export const takeover = () => Math.min(0.62 * innerHeight, animBottom());
 /** scroll distance (blank gap after a section's text) in which the next animation reveals itself */
 export const gap = () => 0.55 * innerHeight;
@@ -30,6 +35,8 @@ export interface PhoneState {
   chapter: number;
   /** animation opacity 0..1 */
   anim: number;
+  /** animation blur 0..1: starts well after the fade, so a mostly visible animation is never blurry */
+  blur: number;
 }
 
 /** Windows-Phone-style: text takes over, then the next animation reveals before we land on its title. */
@@ -40,16 +47,21 @@ export function phoneState(tops: number[], y: number): PhoneState {
   });
   const dPrev = y - (tops[i] as number);
   const next = tops[i + 1];
-  let anim = 1 - (1 - LOW) * smooth(dPrev / takeover());
+  // cover: 0 = animation fully on show, 1 = text owns the screen
+  let cover = Math.min(1, Math.max(0, (dPrev - hold()) / takeover()));
   let chapter = i;
   if (next !== undefined) {
     const toNext = next - y;
     // the scene switches chapter earlier than the reveal, while it is hidden by the text
     if (toNext <= gap() + 0.5 * innerHeight) chapter = i + 1;
-    if (toNext <= gap()) {
-      const reveal = LOW + (1 - LOW) * smooth(1 - toNext / gap());
-      anim = Math.min(anim, reveal);
-    }
+    // in the blank gap before the next section the text has gone, so its animation reveals itself, and is fully
+    // on show (sharp, opaque) by the time the next title comes up from the bottom of the screen, i.e. before the snap
+    // (this also keeps it sharp when nudging back up from a title)
+    const full = Math.max(0, innerHeight - animBottom() - 36); // next title's top reaches the screen's bottom edge
+    const len = 0.35 * innerHeight;
+    if (toNext <= full + len) cover = Math.min(cover, Math.max(0, (toNext - full) / len));
   }
-  return { chapter, anim };
+  const anim = 1 - (1 - LOW) * smooth(cover);
+  const blur = smooth((cover - 0.35) / 0.65);
+  return { chapter, anim, blur };
 }

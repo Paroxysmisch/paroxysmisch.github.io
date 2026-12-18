@@ -1,5 +1,5 @@
 import { closeMenu } from "./menu";
-import { gap, isPhone, takeover } from "./phoneLayout";
+import { gap, hold, isPhone, takeover } from "./phoneLayout";
 
 // Section snapping. Fast flicks fly to the nearest section top; slow scrolling stays free but is magnetic
 // near a section top. Nav jumps glide too, and the 3D scene is told the destination chapter (window.__jump).
@@ -95,7 +95,7 @@ function phoneSnap(dy: number, from: number) {
   const ts = tops();
   const max = document.documentElement.scrollHeight - innerHeight;
   const g = gap();
-  const t = takeover();
+  const t = hold() + takeover();
   for (let k = 0; k < ts.length; k++) {
     const tk = ts[k] as number;
     const d = y - tk;
