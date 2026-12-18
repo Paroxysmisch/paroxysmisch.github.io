@@ -84,7 +84,7 @@ const emails = [profile.email, profile.emailAlt].filter(Boolean) as string[];
       </nav>
     </details>
     </div>
-    <div id="progress-strip" class="progress-strip" role="progressbar" aria-label="Page progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">{railItems.map(() => <span><i></i></span>)}</div>
+    <div id="progress-strip" class="progress-strip" role="progressbar" aria-label="Page progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">{railItems.map((_, i) => <span style={`--c: var(${railColors[i]})`}><i></i></span>)}</div>
   </header>
 
 

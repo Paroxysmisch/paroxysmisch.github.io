@@ -59,6 +59,20 @@ function glide(to: number, chapter: number, snap: boolean) {
 for (const ev of ["wheel", "touchstart", "mousedown", "keydown"])
   addEventListener(ev, cancel, { passive: true });
 
+/** Go to section i: a quick glide (strong ease-out, no slow-in delay), or an instant cut (scrubbing the strip). */
+export function jumpTo(i: number, smooth = true) {
+  const el = secs[i];
+  if (!el) return;
+  cancel();
+  const max = document.documentElement.scrollHeight - innerHeight;
+  const to = Math.min(tops()[i] as number, max);
+  history.replaceState(null, "", `#${el.id}`);
+  if (reduce || !smooth) {
+    scrollTo(0, to);
+    lastY = scrollY;
+  } else glide(to, i, true);
+}
+
 // nav / anchor jumps
 document.addEventListener("click", (e) => {
   const a = (e.target as Element).closest?.('a[href^="#"]') as HTMLAnchorElement | null;
@@ -68,12 +82,7 @@ document.addEventListener("click", (e) => {
   if (i < 0) return;
   e.preventDefault();
   closeMenu(a.closest<HTMLDetailsElement>("details.menu-mobile"));
-  cancel();
-  const max = document.documentElement.scrollHeight - innerHeight;
-  const to = Math.min(tops()[i] as number, max);
-  history.replaceState(null, "", `#${id}`);
-  if (reduce) scrollTo(0, to);
-  else glide(to, i, true); // starts moving immediately (strong ease-out), no slow-in delay
+  jumpTo(i);
 });
 
 /**

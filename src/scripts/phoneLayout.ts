@@ -1,7 +1,17 @@
 /** Phone layout constants shared by the scroll behaviours (mirrors the CSS in global.css). */
 export const isPhone = () => innerWidth <= 1024;
 export const headerH = 54;
-export const animH = () => Math.min(460, Math.max(300, 0.48 * innerHeight));
+// the animation band's height is the CSS --stage-h (clamped svh); read it from a probe so JS and CSS always agree
+let probe: HTMLDivElement | null = null;
+export const animH = () => {
+  if (!probe) {
+    probe = document.createElement("div");
+    probe.style.cssText =
+      "position:fixed;top:0;left:0;width:0;height:var(--stage-h);visibility:hidden;pointer-events:none";
+    document.body.appendChild(probe);
+  }
+  return probe.offsetHeight || Math.min(460, Math.max(320, 0.48 * innerHeight));
+};
 /** viewport y where the settled section title sits (just below the animation) */
 export const animBottom = () => headerH + animH();
 /** scroll distance over which text takes over the screen from the settled position */

@@ -28,7 +28,8 @@
 @media (max-width: 1024px) {
   :root {
     --header-h: 54px;
-    --stage-h: clamp(300px, 48svh, 460px);
+    /* band at the top of the screen that the animation lives in (text starts below it); see PHONE_TOP in camera.ts */
+    --stage-h: clamp(320px, 48svh, 460px);
     --col: 100%;
     --pad: clamp(20px, 5vw, 40px);
   }

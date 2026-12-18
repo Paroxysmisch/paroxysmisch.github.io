@@ -34,12 +34,16 @@ export interface Region {
   w: number;
   h: number;
 }
-export function regionFor(W: number, H: number, phone: boolean, vh = H): Region {
+/**
+ * Phone: the animation is framed a constant distance below the top of the screen, clear of the header, the progress
+ * strip's touch area and the step label / info button row, so tall scenes and their labels never slide under them.
+ */
+export const PHONE_TOP = 54 + 62;
+export function regionFor(W: number, H: number, phone: boolean, stageH = 0.48 * H): Region {
   if (phone) {
-    // the animation occupies the upper part of the full-viewport stage (text starts below it);
-    // vh is the small viewport height, matching the CSS --stage-h: clamp(300px, 48svh, 460px)
-    const animH = Math.min(460, Math.max(300, 0.48 * vh));
-    return { x: 6, y: 58, w: W - 12, h: animH - 8 };
+    // stageH is the CSS --stage-h (header excluded): the band above the text, measured by main.ts
+    const bottom = 54 + stageH - 6;
+    return { x: 8, y: PHONE_TOP, w: W - 16, h: Math.max(160, bottom - PHONE_TOP) };
   }
   return { x: W * 0.45, y: 116, w: W * 0.55 - 28, h: H - 116 - 120 };
 }
@@ -59,8 +63,8 @@ export function createCameraRig(camera: PerspectiveCamera) {
   const d = new Vector3();
   const t = new Vector3();
 
-  function layout(W: number, H: number, phone: boolean, vh = H) {
-    const r = regionFor(W, H, phone, vh);
+  function layout(W: number, H: number, phone: boolean, stageH?: number) {
+    const r = regionFor(W, H, phone, stageH);
     const aspect = W / H;
     const wf = r.w / W;
     const hf = r.h / H;

@@ -274,12 +274,17 @@ html.scene-on #hud {
 }
 
 @media (max-width: 1024px) {
-  /* the scene fills the viewport behind the text; the text fades out before it can cover the animation */
+  /* the scene fills the viewport behind the text; the text fades out before it can cover the animation.
+     The scrim becomes a soft fade under the header: scenery outside the framed region (e.g. the rest of the chip
+     when zoomed in) melts away instead of being cut off by the header's edge, and the step label stays legible.
+     It is a static gradient layer, so it costs nothing per frame (unlike a mask on the WebGL canvas). */
   .scrim {
-    display: none;
+    inset: var(--header-h) 0 auto;
+    height: 58px;
+    background: linear-gradient(var(--bg) 20%, color-mix(in srgb, var(--bg) 70%, transparent) 60%, transparent);
   }
   #info {
-    top: calc(var(--header-h) + 8px);
+    top: calc(var(--header-h) + 18px); /* clear of the progress strip's touch area */
     bottom: auto;
     right: 12px;
   }
@@ -972,10 +977,18 @@ html.scene-on .stage-step {
     left: 14px;
     right: 64px;
     bottom: auto;
-    top: calc(var(--header-h) + 12px);
+    top: calc(var(--header-h) + 22px);
   }
   .stage-step {
     font-size: 0.9375rem;
+  }
+  .stage-step .n {
+    white-space: nowrap;
+  }
+}
+@media (max-width: 340px) {
+  .stage-step {
+    font-size: 0.8125rem;
   }
 }
 
@@ -1491,6 +1504,76 @@ html.bg-on #bg {
     background: var(--line-strong);
     position: relative;
     overflow: hidden;
+    transform-origin: 50% 0;
+    transition:
+      transform 0.24s cubic-bezier(0.2, 0.9, 0.25, 1.25),
+      background-color 0.2s;
+  }
+  /* the strip is also a section scrubber (strip.ts): a taller invisible touch area, clear of the menu button above
+     and the info button below; pressing pops the strip out, the segment under the finger the most */
+  .progress-strip {
+    cursor: pointer;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .progress-strip::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: -1px;
+    bottom: -16px;
+  }
+  .site-header:has(.menu-mobile[open]) .progress-strip {
+    pointer-events: none;
+  }
+  .progress-strip.scrub span {
+    transform: scaleY(2.5);
+  }
+  .progress-strip.scrub span.hot {
+    transform: scaleY(5.5);
+    background: color-mix(in srgb, var(--c) 55%, var(--line-strong));
+  }
+  .strip-tip {
+    position: absolute;
+    left: 0;
+    top: calc(100% + 30px);
+    padding: 6px 12px;
+    white-space: nowrap;
+    font-family: var(--font-pixel);
+    font-size: 0.9375rem;
+    line-height: 1.3;
+    color: var(--text);
+    background: var(--bg-2);
+    --pxc: color-mix(in srgb, var(--tc, var(--accent)) 65%, transparent);
+    box-shadow:
+      0 -2px 0 0 var(--pxc),
+      0 2px 0 0 var(--pxc),
+      -2px 0 0 0 var(--pxc),
+      2px 0 0 0 var(--pxc),
+      0 10px 28px var(--shadow);
+    opacity: 0;
+    transform: translate3d(var(--x, 0px), -6px, 0) scale(0.94);
+    transform-origin: 50% 0;
+    pointer-events: none;
+    transition:
+      opacity 0.15s ease-out,
+      transform 0.22s cubic-bezier(0.2, 0.9, 0.25, 1.1);
+  }
+  .strip-tip .n {
+    color: var(--tc, var(--accent));
+    background: none;
+    margin-right: 0.35em;
+  }
+  .progress-strip span.hot i {
+    background: var(--c);
+  }
+  .progress-strip.scrub .strip-tip {
+    opacity: 1;
+    transform: translate3d(var(--x, 0px), 0, 0);
   }
   /* each grey segment fills with orange as its section is read */
   .progress-strip i {

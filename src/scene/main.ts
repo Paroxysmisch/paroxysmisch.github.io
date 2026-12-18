@@ -84,11 +84,11 @@ export function start(canvas: HTMLCanvasElement): StartResult {
   let W = stage.clientWidth;
   let H = stage.clientHeight;
   let phone = innerWidth <= 1024;
-  // the phone layout is sized in svh (stable while the mobile browser's toolbar shows/hides); a probe reads it in px
-  const svhProbe = document.createElement("div");
-  svhProbe.style.cssText =
-    "position:fixed;top:0;left:0;width:0;height:100vh;height:100svh;visibility:hidden;pointer-events:none";
-  document.body.appendChild(svhProbe);
+  // the phone layout is sized by the CSS --stage-h (in svh, stable while the toolbar shows/hides); a probe reads it
+  const stageProbe = document.createElement("div");
+  stageProbe.style.cssText =
+    "position:fixed;top:0;left:0;width:0;height:var(--stage-h);visibility:hidden;pointer-events:none";
+  document.body.appendChild(stageProbe);
   let sizedW = 0;
   let sizedH = 0;
   let sizedDpr = 0;
@@ -105,7 +105,7 @@ export function start(canvas: HTMLCanvasElement): StartResult {
       renderer.setPixelRatio(dpr);
       renderer.setSize(W, H, false);
     }
-    rig.layout(W, H, phone, phone ? svhProbe.offsetHeight || H : H);
+    rig.layout(W, H, phone, phone ? stageProbe.offsetHeight || 0.48 * H : undefined);
     requestRender();
   }
 
@@ -385,7 +385,7 @@ export function start(canvas: HTMLCanvasElement): StartResult {
       const c = document.documentElement.dataset.phoneChapter;
       if (c !== undefined) return Number(c);
     }
-    const animBottom = 54 + Math.min(460, Math.max(300, 0.48 * innerHeight));
+    const animBottom = 54 + (stageProbe.offsetHeight || 0.48 * innerHeight);
     const ref = phone ? animBottom + 0.3 * (innerHeight - animBottom) : innerHeight * 0.5;
     let k = 0;
     sections.forEach((sec, i) => {
